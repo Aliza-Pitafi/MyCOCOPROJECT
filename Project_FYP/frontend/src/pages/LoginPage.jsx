@@ -5,44 +5,62 @@ import { useNavigate } from "react-router-dom";
 export default function LoginPage() {
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState("");
+  const [email,    setEmail]    = useState("");
   const [password, setPassword] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [loading,  setLoading]  = useState(false);
 
-  // UPDATED — no backend, direct navigation
-  const handleLogin = () => {
-    if (!email || !password) {
-      setErrorMsg("Please fill all fields.");
-      return;
-    }
-
+  const handleLogin = async () => {
     setErrorMsg("");
-    navigate("/dashboard");
+
+    // frontend validation
+    if (!email)    return setErrorMsg("Please enter your email.");
+    if (!password) return setErrorMsg("Please enter your password.");
+
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/login", {
+        method:      "POST",
+        headers:     { "Content-Type": "application/json" },
+        credentials: "include",                              // send/receive httpOnly cookie
+        body:        JSON.stringify({ email, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setErrorMsg(data.message || "Login failed. Please try again.");
+        return;
+      }
+
+      // save user info in localStorage for UI use (NOT the token — that's in cookie)
+      localStorage.setItem("ppv_user", JSON.stringify(data.user));
+      navigate("/dashboard");
+
+    } catch {
+      setErrorMsg("Cannot reach server. Make sure backend is running.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#0f3d3e] text-white px-5">
-
       <div className="bg-[#083032] p-10 rounded-xl shadow-lg w-full max-w-md">
 
         {/* Logo + Title */}
         <div className="flex items-center gap-3 mb-6">
-          <img
-            src="/ppv-logo.png"
-            alt="Logo"
-            className="w-10 h-10"
-          />
+          <img src="/ppv-logo.png" alt="Logo" className="w-10 h-10" />
           <span className="text-xl font-bold">Prayer Posture Validator</span>
         </div>
 
-        {/* Login Heading */}
         <h2 className="text-3xl font-bold text-center mb-6">Login</h2>
 
         {errorMsg && (
           <p className="text-red-400 text-center mb-4">{errorMsg}</p>
         )}
 
-        {/* Email Field */}
+        {/* Email */}
         <div className="mb-5">
           <label className="block mb-1">Email</label>
           <div className="flex items-center bg-[#0f3d3e] rounded-md px-3">
@@ -56,7 +74,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* Password Field */}
+        {/* Password */}
         <div className="mb-5">
           <label className="block mb-1">Password</label>
           <div className="flex items-center bg-[#0f3d3e] rounded-md px-3">
@@ -81,15 +99,15 @@ export default function LoginPage() {
         {/* Login Button */}
         <button
           onClick={handleLogin}
-          className="w-full flex justify-center items-center gap-2 bg-green-300 text-black py-2 rounded-md hover:bg-green-200 transition"
+          disabled={loading}
+          className="w-full flex justify-center items-center gap-2 bg-green-300 text-black py-2 rounded-md hover:bg-green-200 transition disabled:opacity-60"
         >
-          <LogIn size={20} /> Login
+          <LogIn size={20} /> {loading ? "Logging in..." : "Login"}
         </button>
 
-        {/* Divider */}
         <div className="text-center my-4 text-gray-300">OR</div>
 
-        {/* Create Account Button */}
+        {/* Create Account */}
         <button
           onClick={() => navigate("/register")}
           className="w-full flex justify-center items-center gap-2 bg-[#0b4870] py-2 rounded-md hover:bg-[#083b5b] transition"
